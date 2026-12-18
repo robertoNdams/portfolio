@@ -1,3 +1,4 @@
+
 name: Deploy Portfolio
 
 on:
@@ -21,42 +22,64 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
+      # Get both branches
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
 
-    - name: Setup Node
-      uses: actions/setup-node@v4
-      with:
-        node-version: 22
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev-src
 
-    - name: Install dependencies
-      run: npm install
+      # Node
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-    - name: Build main
-      if: github.ref == 'refs/heads/main'
-      run: npm run build -- --base=/portfolio/
+      # Build production
+      - name: Install main dependencies
+        working-directory: main-src
+        run: npm install
 
-    - name: Build dev
-      if: github.ref == 'refs/heads/dev'
-      run: npm run build -- --base=/portfolio/dev/
+      - name: Build main
+        working-directory: main-src
+        run: npm run build -- --base=/portfolio/
 
-    - name: Prepare deployment
-      run: |
-        mkdir -p site
-        if [ "${GITHUB_REF_NAME}" = "main" ]; then
-          cp -R dist/. site/
-        else
+      # Build development
+      - name: Install dev dependencies
+        working-directory: dev-src
+        run: npm install
+
+      - name: Build dev
+        working-directory: dev-src
+        run: npm run build -- --base=/portfolio/dev/
+
+      # Combine both builds
+      - name: Combine builds
+        run: |
           mkdir -p site/dev
-          cp -R dist/. site/dev/
-        fi
+          cp -R main-src/dist/. site/
+          cp -R dev-src/dist/. site/dev/
 
-    - name: Setup Pages
-      uses: actions/configure-pages@v5
+      # Verify output
+      - name: Check deployment files
+        run: |
+          test -f site/index.html
+          test -f site/dev/index.html
+          echo "Both versions are ready!"
 
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@v4
-      with:
-        path: site
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
 
   deploy:
     needs: build
