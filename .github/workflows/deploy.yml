@@ -52,13 +52,26 @@ jobs:
 
       - name: Prepare deployment
         run: |
-          if [ "$GITHUB_REF_NAME" = "main" ]; then
-            mkdir -p site
+          mkdir -p site  
+
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             cp -R source/dist/. site/
-          else
+          else [ "$GITHUB_REF" = "refs/heads/dev" ]; then 
             mkdir -p site/dev
             cp -R source/dist/. site/dev/
           fi
+
+      - name: Debug deployment
+        run: |
+          echo "Current branch: $GITHUB_REF_NAME"
+          echo "Deployment contents:"
+          find site -maxdepth 3 -type f
+
+          echo "Checking production:"
+          test -f site/index.html && echo "Production OK" || echo "Production MISSING"
+
+          echo "Checking development:"
+          test -f site/dev/index.html && echo "Dev OK" || echo "Dev MISSING"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
