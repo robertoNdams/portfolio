@@ -1,0 +1,84 @@
+
+name: Deploy Portfolio
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
+
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev-src
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install main dependencies
+        working-directory: main-src
+        run: npm ci
+
+      - name: Build main
+        working-directory: main-src
+        run: npm run build -- --base=/
+
+      - name: Install dev dependencies
+        working-directory: dev-src
+        run: npm ci
+
+      - name: Build dev
+        working-directory: dev-src
+        run: npm run build -- --base=/dev/
+
+      - name: Combine builds
+        run: |
+          mkdir -p site/dev
+          cp -R main-src/dist/. site/
+          cp -R dev-src/dist/. site/dev/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+
