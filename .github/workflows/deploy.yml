@@ -20,50 +20,50 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
-    with:
-      path: source
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: source
 
-  - name: Setup Node
-    uses: actions/setup-node@v4
-    with:
-      node-version: 22
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-  - name: Verify project files
-    run: |
-      ls -la source
-      test -f source/package.json
+      - name: Verify project files
+        run: |
+          ls -la source
+          test -f source/package.json
 
-  - name: Install dependencies
-    working-directory: source
-    run: npm install
+      - name: Install dependencies
+        working-directory: source
+        run: npm install
 
-  - name: Build main
-    if: github.ref == 'refs/heads/main'
-    working-directory: source
-    run: npm run build -- --base=/portfolio/
+      - name: Build main
+        if: github.ref == 'refs/heads/main'
+        working-directory: source
+        run: npm run build -- --base=/portfolio/
 
-  - name: Build dev
-    if: github.ref == 'refs/heads/dev'
-    working-directory: source
-    run: npm run build -- --base=/portfolio/dev/
+      - name: Build dev
+        if: github.ref == 'refs/heads/dev'
+        working-directory: source
+        run: npm run build -- --base=/portfolio/dev/
 
-  - name: Prepare deployment
-    run: |
-      if [ "$GITHUB_REF_NAME" = "main" ]; then
-        mkdir -p site
-        cp -R source/dist/. site/
-      else
-        mkdir -p site/dev
-        cp -R source/dist/. site/dev/
-      fi
+      - name: Prepare deployment
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            mkdir -p site
+            cp -R source/dist/. site/
+          else
+            mkdir -p site/dev
+            cp -R source/dist/. site/dev/
+          fi
 
-  - name: Setup Pages
-    uses: actions/configure-pages@v5
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
-  - name: Upload artifact
-    uses: actions/upload-pages-artifact@v4
-    with:
-      path: site
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
