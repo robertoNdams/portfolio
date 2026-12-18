@@ -1,4 +1,3 @@
-
 name: Deploy Portfolio
 
 on:
@@ -22,52 +21,42 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: main-src
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Checkout dev
-        uses: actions/checkout@v4
-        with:
-          ref: dev
-          path: dev-src
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+    - name: Install dependencies
+      run: npm install
 
-      - name: Install main dependencies
-        working-directory: main-src
-        run: npm ci
+    - name: Build main
+      if: github.ref == 'refs/heads/main'
+      run: npm run build -- --base=/portfolio/
 
-      - name: Build main
-        working-directory: main-src
-        run: npm run build -- --base=/
+    - name: Build dev
+      if: github.ref == 'refs/heads/dev'
+      run: npm run build -- --base=/portfolio/dev/
 
-      - name: Install dev dependencies
-        working-directory: dev-src
-        run: npm ci
-
-      - name: Build dev
-        working-directory: dev-src
-        run: npm run build -- --base=/dev/
-
-      - name: Combine builds
-        run: |
+    - name: Prepare deployment
+      run: |
+        mkdir -p site
+        if [ "${GITHUB_REF_NAME}" = "main" ]; then
+          cp -R dist/. site/
+        else
           mkdir -p site/dev
-          cp -R main-src/dist/. site/
-          cp -R dev-src/dist/. site/dev/
+          cp -R dist/. site/dev/
+        fi
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+    - name: Setup Pages
+      uses: actions/configure-pages@v5
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
+    - name: Upload artifact
+      uses: actions/upload-pages-artifact@v4
+      with:
+        path: site
 
   deploy:
     needs: build
